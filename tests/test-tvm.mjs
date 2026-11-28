@@ -55,3 +55,23 @@ const top = (s) => Number(s.peek().value);
   assertThrows(() => runLine('12 AMORT'), /AMORT: Undefined Name PV/, 'AMORT names the first TVM variable it lacks');
   runLine("'I%YR' PURGE");
 }
+
+{
+  const timed = (src) => {
+    const start = Date.now();
+    let out;
+    try { out = runLine(src).snapshot().length; } catch (e) { out = e.message; }
+    return { out, ms: Date.now() - start };
+  };
+  const end = timed('1E-400 1E-400 TVMEND');
+  assert(end.out === 2 && !testUserFlag(-14) && end.ms < 1000,
+    `TVMEND with tiny numbers on the stack sets end payments and leaves them in ${end.ms} ms, where it was reported to run very long`);
+  const solves = [
+    "1E-400 'N' STO 1E-400 'I%YR' STO 100 'PV' STO 0 'PMT' STO 'FV' TVMROOT",
+    "10 'N' STO 100 'PV' STO -10 'PMT' STO 1E-400 'FV' STO 'I%YR' TVMROOT",
+    "1E-400 'N' STO 100 'PV' STO -10 'PMT' STO 0 'FV' STO 'I%YR' TVMROOT",
+  ].map(timed);
+  assert(solves.every((r) => r.ms < 1000),
+    `TVMROOT with a tiny N, I%YR or FV answers or says there is no solution within a second (${solves.map((r) => `${r.ms} ms`).join(', ')})`);
+  runLine("{ N I%YR PV PMT FV } PURGE");
+}
