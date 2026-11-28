@@ -1,6 +1,6 @@
 # Release Notes — rpl.ai
 
-**Latest release:** v0.9.38 (2026-11-28)
+**Latest release:** v0.9.39 (2026-11-28)
 
 ---
 
@@ -20,6 +20,12 @@ that run in any modern browser — no build step, no framework, no bundler
 required for development.
 
 ---
+
+## v0.9.39 — 2026-11-28
+
+- Changed: nothing a user sees. 1E-400 1E-400 TVMEND, reported to run
+  very long, finishes at once in the app and in Node; a test now keeps
+  it, and TVMROOT with a tiny N, I%YR or FV, within a second.
 
 ## v0.9.38 — 2026-11-28
 
