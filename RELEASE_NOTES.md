@@ -1,6 +1,6 @@
 # Release Notes — rpl.ai
 
-**Latest release:** v0.9.39 (2026-11-28)
+**Latest release:** v0.9.40 (2026-12-05)
 
 ---
 
@@ -20,6 +20,11 @@ that run in any modern browser — no build step, no framework, no bundler
 required for development.
 
 ---
+
+## v0.9.40 — 2026-12-05
+
+- Changed: the Pages deploy no longer reruns the test suite, to save
+  Actions minutes; the full suite still runs before every push.
 
 ## v0.9.39 — 2026-11-28
 

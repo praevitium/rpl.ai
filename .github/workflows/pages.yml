@@ -28,8 +28,6 @@ jobs:
         with:
           node-version: 22
       - run: npm run build-info
-      - run: node tests/test-all.mjs > /dev/null # failures go to stderr
-      - run: node tests/test-persist.mjs
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
