@@ -133,6 +133,11 @@ function functionLatex(ast, parent, power) {
       case 'INTEG': return args.length === 4
         ? `\\int_{${parts[2]}}^{${parts[3]}} ${bodyLatex(args[0])}\\,d${b}`
         : `\\int ${bodyLatex(args[0])}\\,d${b}`;
+      case '|': {
+        const bindings = args.slice(1).map((x) => `${astLatex(x.l)}=${astLatex(x.r)}`).join(',\\,');
+        const latex = `\\left.${a}\\right|_{${bindings}}`;
+        return parent > 0 ? paren(latex) : latex;
+      }
       case 'Σ': return `\\sum_{${b}=${parts[2]}}^{${parts[3]}} ${bodyLatex(args[0])}`;
       default:
     }

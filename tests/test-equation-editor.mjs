@@ -234,12 +234,16 @@ function same(state, source, label) {
     'FACT(X)', 'A=B', 'DERIV(X^2,X)', 'INTEG(X,X,0,1)', 'Σ(K^2,K,1,N)',
     '12345678901234567890',
     'X>1 AND X<5', 'NOT (A AND B)', '(A OR B) AND C', 'A XOR B', '(X<Y)+1',
+    'X^2+Y|(X=2,Y=3)',
   ];
   for (const source of samples) {
     const ast = parseAlgebra(source);
     const round = toAst(fromAst(ast));
     assert(astEqual(round, ast), `EQW fromAst/toAst round-trips parser output (${source} → ${formatAlgebra(round)})`);
   }
+  const where = eqwToSvg(fromAst(parseAlgebra('X+1|(X=2)')), { size: 24 }).svg;
+  assert(where.includes('<line') && !where.includes('>|<') && where.includes('>X<'),
+    'EQW draws the where operator as a bar with its bindings, not as a call named |');
   const negative = parseAlgebra('-2');
   const back = toAst(fromAst(negative));
   assert(astEqual(back, negative) || (back.kind === 'neg' && back.arg.kind === 'num'),

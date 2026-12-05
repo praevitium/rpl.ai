@@ -1,6 +1,6 @@
 # Release Notes — rpl.ai
 
-**Latest release:** v0.9.41 (2026-12-05)
+**Latest release:** v0.9.42 (2026-12-05)
 
 ---
 
@@ -20,6 +20,12 @@ that run in any modern browser — no build step, no framework, no bundler
 required for development.
 
 ---
+
+## v0.9.42 — 2026-12-05
+
+- Added: the where operator in an algebraic draws as a bar with its
+  bindings set low after it, in the stack's textbook view, the equation
+  writer and LaTeX.
 
 ## v0.9.41 — 2026-12-05
 

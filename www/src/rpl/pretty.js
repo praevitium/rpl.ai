@@ -313,6 +313,28 @@ function callBox(name, args, size) {
   return rowBox([textBox(name, size), parenBox(rowBox(list))]);
 }
 
+// expr|(X=2) is drawn as the expression, a bar its full height, and the bindings set low after it.
+function whereBox(body, bindings, size) {
+  const pad = CHAR_W * size * 0.2;
+  const drop = body.descent + bindings.ascent * 0.4;
+  const descent = Math.max(body.descent, drop + bindings.descent);
+  return {
+    width: body.width + 2 * pad + bindings.width,
+    ascent: body.ascent,
+    descent,
+    draw(x, by) {
+      const bx = x + body.width + pad;
+      const bar = `<line x1="${fmt(bx)}" y1="${fmt(by - body.ascent)}" x2="${fmt(bx)}" y2="${fmt(by + descent)}" ` +
+        `stroke="currentColor" stroke-width="${fmt(Math.max(1, size * 0.05))}"/>`;
+      return body.draw(x, by) + bar + bindings.draw(bx + pad, by + drop);
+    },
+  };
+}
+
+function bindingsBox(boxes, size) {
+  return rowBox(boxes.flatMap((box, i) => (i ? [textBox(withFractionMark(', '), size), box] : [box])));
+}
+
 function factBox(arg, bare, size) {
   return rowBox([bare ? arg : parenBox(arg), textBox('!', size)]);
 }
@@ -389,6 +411,10 @@ function lay(ast, parentPrec, size) {
       const body = args[0];
       const additive = isBin(body) && (body.op === '+' || body.op === '-');
       return sumBox(additive ? parenBox(arg(0)) : arg(0), arg(1, small), arg(2, small), arg(3, small), size);
+    }
+    if (name === '|' && args.length > 1) {
+      const box = whereBox(arg(0), bindingsBox(args.slice(1).map((_, i) => arg(i + 1, small)), small), size);
+      return parentPrec > 0 ? parenBox(box) : box;
     }
     if (name === 'SQRT' && args.length === 1) {
       return radicalBox(arg(0), size);
@@ -559,6 +585,7 @@ function layEqwItem(item, key, size, caret, rects) {
   else if (item.t === 'neg') box = rowBox([textBox('−', size), operand()]);
   else if (item.t === 'fact') box = factBox(slot(0), ['num', 'name', 'hole', 'paren', 'fn'].includes(sole), size);
   else if (item.t === 'paren') box = parenBox(slot(0));
+  else if (item.t === 'fn' && item.name === '|' && item.slots.length > 1) box = whereBox(slot(0), bindingsBox(item.slots.slice(1).map((_, i) => slot(i + 1, small)), small), size);
   else if (item.t === 'fn') box = callBox(item.name, item.slots.map((_, i) => slot(i)), size);
   else if (item.t === 'deriv') box = derivBox(slot(0), slot(1), size);
   else if (item.t === 'integ') box = integBox(slot(0), slot(1), slot(2, small), slot(3, small), size);

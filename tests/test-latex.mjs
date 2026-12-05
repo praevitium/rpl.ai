@@ -83,7 +83,9 @@ const value = (text) => toLatex(parseEntry(text)[0]);
     ['Σ(K,K,1,N)+1', raw`\left(\sum_{K=1}^{N} K\right) + 1`, 'a Σ followed by a term is fenced off'],
     ['2*Σ(K,K,1,N)+1', raw`\left(2\sum_{K=1}^{N} K\right) + 1`, 'a product ending in Σ is fenced off'],
     ['1+INTEG(X,X,0,1)', raw`1 + \int_{0}^{1} X\,dX`, 'an INTEG that ends the expression is not fenced'],
-    ['INTEG(X,X,0,1)=1/2', raw`\int_{0}^{1} X\,dX = \frac{1}{2}`, 'an INTEG before = is not fenced'],
+    ['INTEG(X,X,0,1)=1/2', raw`\int_{0}^{1} X\,dX = \frac{1}{2}`, 'an INTEG before = is not fenced'],    ['X+1|(X=2)', raw`\left.X + 1\right|_{X=2}`, 'the where operator | is a bar its height with the bindings below'],
+    ['X^2+Y|(X=2,Y=3)', raw`\left.X^{2} + Y\right|_{X=2,\,Y=3}`, 'the where operator lists each binding'],
+    ['(X|(X=1))+2', raw`\left(\left.X\right|_{X=1}\right) + 2`, 'a where inside an operation is fenced off'],
   ];
   for (const [source, want, label] of cases) assert(algebra(source) === want, `astLatex: ${label} (${source} gives ${algebra(source)})`);
 }
