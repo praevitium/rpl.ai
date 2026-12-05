@@ -1,6 +1,6 @@
 # Release Notes — rpl.ai
 
-**Latest release:** v0.9.40 (2026-12-05)
+**Latest release:** v0.9.41 (2026-12-05)
 
 ---
 
@@ -20,6 +20,11 @@ that run in any modern browser — no build step, no framework, no bundler
 required for development.
 
 ---
+
+## v0.9.41 — 2026-12-05
+
+- Added: the where operator inside an algebraic, 'X+1|(X=2)', reads and
+  prints as the AUR writes it, and EVAL and →NUM put the values in.
 
 ## v0.9.40 — 2026-12-05
 

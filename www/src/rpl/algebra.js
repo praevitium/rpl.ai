@@ -353,6 +353,31 @@ export function parseAlgebra(src, { arrays = true, operands = false } = {}) {
     return m[0];
   }
 
+  // The AUR's where, expr|(name=value,...), binds loosest of all; it is kept as |(expr,name=value,...).
+  function parseWhere() {
+    let body = parseOr();
+    for (;;) {
+      skip();
+      if (s[i] !== '|') return body;
+      i++;
+      expect('(');
+      const bindings = [];
+      for (;;) {
+        skip();
+        const m = s.slice(i).match(/^[A-Za-zΑ-Ωα-ω][A-Za-zΑ-Ωα-ω0-9]*/);
+        if (!m) throw new Error(`Missing name after | at pos ${i}`);
+        i += m[0].length;
+        expect('=');
+        bindings.push(Bin('=', Var(m[0]), parseOr()));
+        skip();
+        if (s[i] !== ',') break;
+        i++;
+      }
+      expect(')');
+      body = Fn('|', [body, ...bindings]);
+    }
+  }
+
   // AUR precedence: comparisons bind tighter than AND and NOT, which bind tighter than OR and XOR.
   function parseOr() {
     let left = parseAnd();
@@ -464,7 +489,7 @@ export function parseAlgebra(src, { arrays = true, operands = false } = {}) {
 
     if (c === '(') {
       i++;
-      const e = parseOr();
+      const e = parseWhere();
       expect(')');
       if (e.kind === 'bin' && e.op === '=') throw new Error(`An equation cannot be an operand at pos ${i}`);
       return e;
@@ -527,11 +552,11 @@ export function parseAlgebra(src, { arrays = true, operands = false } = {}) {
         i++;
         const args = [];
         callDepth++;
-        args.push(parseOr());
+        args.push(parseWhere());
         skip();
         while (s[i] === ',') {
           i++;
-          args.push(parseOr());
+          args.push(parseWhere());
           skip();
         }
         callDepth--;
@@ -557,7 +582,7 @@ export function parseAlgebra(src, { arrays = true, operands = false } = {}) {
     throw new Error(`Unexpected character '${c}' at pos ${i}`);
   }
 
-  const ast = parseOr();
+  const ast = parseWhere();
   skip();
   if (i !== n) throw new Error(`Trailing input at pos ${i}: '${s.slice(i)}'`);
   if (operands && ast.kind === 'var' && isArrayLiteral(ast.name)) throw new Error('An array on its own is no formula');
@@ -635,6 +660,7 @@ export function evalAst(ast, lookup, fnEval = defaultFnEval, binGate = null) {
     return Number.isFinite(gated) ? approxNum(gated, false) : Bin(ast.op, l, r);
   }
   if (ast.kind === 'fn') {
+    if (isWhere(ast)) return evalAst(expandWhere(ast), lookup, fnEval, binGate);
     if (ast.name === 'IFTE' && ast.args.length === 3) return evalIfte(ast.args, lookup, fnEval, binGate);
     const sum = ast.name === 'Σ' ? evalSum(ast.args, lookup, fnEval, binGate) : null;
     if (sum) return sum;
@@ -723,10 +749,40 @@ export function defaultFnEval(name, args) {
   return spec.eval(...args);
 }
 
+const isWhere = (ast) => ast.kind === 'fn' && ast.name === '|' && ast.args.length > 1;
+
+// expr|(X=2,Y=3) is expr with 2 for X and 3 for Y, nothing simplified, as the HP's | puts them in.
+function expandWhere(ast) {
+  if (!ast || typeof ast !== 'object') return ast;
+  switch (ast.kind) {
+    case 'neg': return Neg(expandWhere(ast.arg));
+    case 'bin': return Bin(ast.op, expandWhere(ast.l), expandWhere(ast.r));
+    case 'fn': {
+      const args = ast.args.map(expandWhere);
+      if (!isWhere(ast)) return Fn(ast.name, args);
+      const [body, ...bindings] = args;
+      const values = new Map(bindings.map((b) => [b.l.name, b.r]));
+      return substituteVars(body, values);
+    }
+    default: return ast;
+  }
+}
+
+function substituteVars(ast, values) {
+  switch (ast.kind) {
+    case 'var': return values.get(ast.name) ?? ast;
+    case 'neg': return Neg(substituteVars(ast.arg, values));
+    case 'bin': return Bin(ast.op, substituteVars(ast.l, values), substituteVars(ast.r, values));
+    case 'fn': return Fn(ast.name, ast.args.map((a) => substituteVars(a, values)));
+    default: return ast;
+  }
+}
+
 export const isArrayLiteral = (name) => name[0] === '[' || name[0] === '{';
 
 export function freeVars(ast, out = new Set()) {
   if (!ast) return out;
+  if (isWhere(ast)) return freeVars(expandWhere(ast), out);
   if (ast.kind === 'var') { if (!isArrayLiteral(ast.name)) out.add(ast.name); }
   else if (ast.kind === 'neg') freeVars(ast.arg, out);
   else if (ast.kind === 'bin') { freeVars(ast.l, out); freeVars(ast.r, out); }
@@ -750,8 +806,10 @@ export function astSize(ast) {
 }
 
 export function formatAlgebra(ast) {
-  return fmt(ast, LOGIC_PREC.OR, true);
+  return fmt(ast, WHERE_PREC, true);
 }
+
+const WHERE_PREC = -3;
 
 // Below every arithmetic and comparison level: X>1 AND X<2 needs no brackets.
 export const LOGIC_PREC = Object.freeze({ OR: -2, XOR: -2, AND: -1, NOT: -1 });
@@ -782,6 +840,11 @@ function fmt(ast, parentPrec, lead = false) {
     return parentPrec >= 2 && !(lead && parentPrec === 2) ? `(${s})` : s;
   }
   if (ast.kind === 'fn') {
+    if (isWhere(ast)) {
+      const [body, ...bindings] = ast.args;
+      const text = `${fmt(body, WHERE_PREC, true)}|(${bindings.map((b) => `${fmt(b.l, 0)}=${fmt(b.r, LOGIC_PREC.OR, true)}`).join(',')})`;
+      return parentPrec > WHERE_PREC ? `(${text})` : text;
+    }
     const logic = LOGIC_PREC[ast.name];
     if (logic !== undefined && ast.args.length === LOGIC_ARITY[ast.name]) {
       const text = ast.name === 'NOT' ? `NOT ${fmt(ast.args[0], 0)}` : `${fmt(ast.args[0], logic, lead || logic < parentPrec)} ${ast.name} ${fmt(ast.args[1], logic + 1)}`;
@@ -793,7 +856,7 @@ function fmt(ast, parentPrec, lead = false) {
       const [body, index, from, to] = ast.args.map((a) => fmt(a, LOGIC_PREC.OR, true));
       return `Σ(${index}=${from},${to},${body})`;
     }
-    const inside = ast.args.map(a => fmt(a, LOGIC_PREC.OR, true)).join(',');
+    const inside = ast.args.map(a => fmt(a, WHERE_PREC, true)).join(',');
     return `${ast.name}(${inside})`;
   }
   if (ast.kind === 'bin') return fmtChain(ast, parentPrec, lead);

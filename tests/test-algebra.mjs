@@ -1444,6 +1444,22 @@ import { assert, assertThrows, runLine, line, shown, top } from './helpers.mjs';
   assertThrows(() => runLine("'X' 2 |"), /Bad argument type/, '| (where): the bindings must be a list');
 }
 
+// | (where) inside an algebraic, 'X+1|(X=2)', as the AUR writes it: kept as typed, and EVAL or →NUM puts the values in.
+{
+  const roundTrip = (src) => formatAlgebra(parseAlgebra(formatAlgebra(parseAlgebra(src))));
+  assert(roundTrip('X^2+Y|(X=2,Y=3)') === 'X^2 + Y|(X=2,Y=3)' && roundTrip('X+Y|(X=1)|(Y=2)') === 'X + Y|(X=1)|(Y=2)'
+    && roundTrip('SIN(X|(X=1))') === 'SIN(X|(X=1))' && roundTrip('(X|(X=1))+2') === '(X|(X=1)) + 2',
+    "| (where) in an algebraic: it binds loosest, and the text reads back the same");
+  assert(top("'X+1|(X=2)'") === '`X + 1|(X=2)`' && top("'X+1|(X=2)' EVAL") === '3' && top("'X+1|(X=2)' →NUM") === '3.'
+    && top("'X^2+Y|(X=2,Y=3)' EVAL") === '7' && top("'X/3|(X=1)' EVAL") === '1/3' && top("'X+Y|(X=1)|(Y=2)' EVAL") === '3',
+    '| (where) in an algebraic: EVAL and →NUM put each value in for its name');
+  assert(top("'X+Q|(X=1)' EVAL") === '`1 + Q`' && top("'X+Y|(X=Y,Y=X)' EVAL") === '`Y + X`',
+    '| (where) in an algebraic: a name it does not bind stays, and the values go in all at once');
+  assert([...freeVars(parseAlgebra('X+Y|(X=Z)'))].sort().join() === 'Y,Z',
+    '| (where) in an algebraic: a bound name is not one of its variables');
+  assertThrows(() => parseAlgebra('X|(2=X)'), /Missing name/, '| (where) in an algebraic: each binding starts with a name');
+}
+
 // SUBST routes each binding through Giac's `subst(expr, var=value)`.
 // For list/equation multi-binding forms, bindings are applied
 // sequentially so each step is its own caseval command — fixtures
