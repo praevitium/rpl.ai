@@ -1460,6 +1460,19 @@ import { assert, assertThrows, runLine, line, shown, top } from './helpers.mjs';
   assertThrows(() => parseAlgebra('X|(2=X)'), /Missing name/, '| (where) in an algebraic: each binding starts with a name');
 }
 
+// A CAS command on an algebraic that holds | (where) hands the CAS the expression with the values put in.
+{
+  giac._clear();
+  giac._setFixture('expand((1+A)^2)', '1+2*A+A^2');
+  giac._setFixture('subst(2+1,X=3)', '3');
+  assert(top("'(X+A)^2|(X=1)' EXPAND") === '`1 + 2*A + A^2`' && top("'X+1|(X=2)' 'X' 3 SUBST") === '3',
+    '| (where) in an algebraic: EXPAND and SUBST work on it, the values put in first');
+  const log = giac._callLogCopy();
+  assert(log.includes('expand((1+A)^2)') && log.includes('subst(2+1,X=3)') && !log.some((cmd) => cmd.includes('|')),
+    `| (where) in an algebraic: the CAS never sees the bar — log: ${JSON.stringify(log)}`);
+  giac._clear();
+}
+
 // SUBST routes each binding through Giac's `subst(expr, var=value)`.
 // For list/equation multi-binding forms, bindings are applied
 // sequentially so each step is its own caseval command — fixtures

@@ -3,7 +3,7 @@
 // Conversion between the algebra AST and the syntax Giac's caseval reads
 // and writes: the same infix surface, but with Giac's function names.
 
-import { parseAlgebra, Var, Neg, Bin, Num, Fn, UnitNode, numText, expandPercent } from "../algebra.js";
+import { parseAlgebra, Var, Neg, Bin, Num, Fn, UnitNode, numText, expandPercent, expandWhere } from "../algebra.js";
 import { multiplyUexpr, powerUexpr } from "../units.js";
 import { isCasIdentifier } from "../types.js";
 import { RPLError } from "../stack.js";
@@ -117,7 +117,7 @@ const GIAC_TO_HP = Object.freeze(
 );
 
 export function astToGiac(ast) {
-  const written = expandPercent(ast);
+  const written = expandPercent(expandWhere(ast));
   assertAstNamesValid(written);
   return emit(written, 0);
 }

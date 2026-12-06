@@ -1,6 +1,6 @@
 # Release Notes — rpl.ai
 
-**Latest release:** v0.9.42 (2026-12-05)
+**Latest release:** v0.9.43 (2026-12-05)
 
 ---
 
@@ -20,6 +20,11 @@ that run in any modern browser — no build step, no framework, no bundler
 required for development.
 
 ---
+
+## v0.9.43 — 2026-12-05
+
+- Added: CAS commands such as EXPAND, FACTOR and SUBST work on an
+  algebraic that holds the where operator, putting its values in first.
 
 ## v0.9.42 — 2026-12-05
 

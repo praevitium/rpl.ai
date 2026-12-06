@@ -752,7 +752,7 @@ export function defaultFnEval(name, args) {
 const isWhere = (ast) => ast.kind === 'fn' && ast.name === '|' && ast.args.length > 1;
 
 // expr|(X=2,Y=3) is expr with 2 for X and 3 for Y, nothing simplified, as the HP's | puts them in.
-function expandWhere(ast) {
+export function expandWhere(ast) {
   if (!ast || typeof ast !== 'object') return ast;
   switch (ast.kind) {
     case 'neg': return Neg(expandWhere(ast.arg));

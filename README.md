@@ -194,7 +194,8 @@ RPL puts the numbers first and the operation last. Each value goes on the
   in without the CAS and simplifies nothing:
   `` `X^2+Y` { X 2 Y 3 } | `` gives `2^2+3`, which
   EVAL makes 7. It can sit inside an algebraic too, as the AUR writes
-  it: EVAL or →NUM makes `` `X+1|(X=2)` `` 3. The CAS menu opens on folders after the HP's CAS menus:
+  it: EVAL or →NUM makes `` `X+1|(X=2)` `` 3, and a CAS command puts
+  the values in first. The CAS menu opens on folders after the HP's CAS menus:
   ALG (COLLECT, EXPAND, FACTOR, LNCOLLECT, LIN, PARTFRAC, SOLVE, SUBST,
   TEXPAND), CALC, S.SLV, TRIG and EXP&LN. TRIGCOS, TRIGSIN and TRIGTAN
   rewrite with SIN²+COS²=1: `` `SIN(X)^2` TRIGTAN `` gives
